@@ -1,0 +1,17 @@
+name: architecture-checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint scripts
+        run: shellcheck scripts/*.sh
+      - name: ADR index is up to date
+        run: scripts/gen-adr-index.sh adr --check
+      - name: ADR references are valid
+        run: scripts/check-adr-refs.sh .
