@@ -1,9 +1,12 @@
 # G-0001: Two-tier ADRs with per-repo prefixes
 
-- Status: accepted
+- Status: superseded
 - Date: 2026-12-11
 - Supersedes: —
-- Superseded-by: —
+- Superseded-by: G-0005
+
+> Superseded: local ADRs moved from each code repo into this repo (G-0005). Rules
+> R2–R5 carry forward there, renumbered.
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 > Living document: edit in place when the system changes; Git history is the record.
 > If an edit contradicts an accepted ADR rule, the same PR must add a superseding ADR
-> (G-0001 R4).
+> (G-0005 R4).
 
 ## Components
 

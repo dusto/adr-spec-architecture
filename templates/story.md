@@ -4,10 +4,10 @@ h2. Summary
 <2–4 sentences from proposal.md: why and what.>
 
 h2. Links
-* Change / PR: <url to PR containing openspec/changes/<id>/>
+* Code PR: <url to PR containing openspec/changes/<id>/>
 * Living spec after merge: <url to openspec/specs/<capability>/spec.md>
 * Contract (if cross-repo): <url to architecture/design/contracts/...@tag>
-* New / superseded ADRs: <IDs + urls>
+* ADR PR(s), decided first: <IDs + urls + outcome>
 
 h2. Constraints
 <Bullet list of ADR rule IDs the change must respect, with one-line text each.>

@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
-# Verify every ADR citation in a repo.
+# Verify ADR files and every ADR citation in a repo.
 #   usage: check-adr-refs.sh <repo-root>
-# The architecture repo is located relative to this script, so CI just checks it out
-# (at the pinned tag) anywhere and runs it. Checks:
-#   - the repo has a prefix in REGISTRY.md, and its ADR files use it   (G-0001 R2)
-#   - each cited ID uses a registered prefix, and is global or the
-#     repo's own                                                       (G-0001 R3)
-#   - the cited ADR exists and is not superseded (history inside ADR
-#     dirs may mention superseded IDs), and the cited rule Rn exists    (G-0001 R4)
+# All ADRs live in the architecture repo (G-0005 R1), which is located relative to
+# this script: CI checks it out (at main; ADRs are append-only) and runs the script
+# against the repo being checked.
+#
+# In every repo:
+#   - the repo has a row in REGISTRY.md                                 (G-0005 R2)
+#   - every cited ID has a registered prefix, and is global or the
+#     citing scope's own                                                (G-0005 R3)
+#   - the cited ADR and rule Rn exist
+#   - outside adr/, the cited ADR is accepted                           (G-0005 R7)
+# In a code repo: no ADR files (docs/adr/)                              (G-0005 R1)
+# In the architecture repo, for every ADR file:
+#   - lives in a registered directory and is named <PREFIX>-NNNN-<slug>.md
+#   - Status is proposed|accepted|rejected|withdrawn|superseded
+#   - rejected/withdrawn have an "## Outcome" section                   (G-0005 R6)
+#   - superseded names its successor
+#
+# A line containing "adr-check:ignore" is skipped (for docs that name non-citable
+# ADRs as examples; use sparingly, reviewers should question each one).
+#
 # Override the repo name with ADR_REPO_NAME if the origin remote is unusual.
 set -euo pipefail
 shopt -s nullglob
@@ -21,29 +34,50 @@ name=${url##*/}; name=${name%.git}
 [ -n "$name" ] || name=$(basename "$root")
 name=${ADR_REPO_NAME:-$name}
 
-declare -A repo_of dir_of
-while IFS='|' read -r _ p r d _; do
-  p=$(tr -d ' `' <<<"$p"); r=$(tr -d ' ' <<<"$r"); d=$(tr -d ' `' <<<"$d")
+# REGISTRY.md rows: | `P` | `adr/<dir>/` | repo | status |
+declare -A dir_of prefix_of_dir repo_of
+while IFS='|' read -r _ p d r _; do
+  p=$(tr -d ' `' <<<"$p"); d=$(tr -d ' `' <<<"$d"); r=$(tr -d ' ' <<<"$r")
   [[ $p =~ ^[A-Z]$ ]] || continue
-  repo_of[$p]=$r; dir_of[$p]=${d%/}
+  d=${d%/}; dir_of[$p]=$d; prefix_of_dir[$d]=$p; repo_of[$p]=$r
 done < "$registry"
 
 own=""
 for p in "${!repo_of[@]}"; do [ "${repo_of[$p]}" = "$name" ] && own=$p; done
 if [ -z "$own" ]; then
-  echo "error: repo '$name' has no prefix in $registry (G-0001 R2)" >&2; exit 1
+  echo "error: repo '$name' has no row in $registry (G-0005 R2)" >&2; exit 1
 fi
-
-adr_dir() { if [ "$1" = G ]; then echo "$arch/${dir_of[G]}"; else echo "$root/${dir_of[$1]}"; fi; }
 
 errs=0
 err() { echo "error: $*" >&2; errs=$((errs + 1)); }
+status_of() { sed -n 's/^- Status: *//p' "$1" | head -1; }
 
-# ADR file naming in this repo's own ADR directory.
-for f in "$(adr_dir "$own")"/*.md; do
-  b=$(basename "$f"); [ "$b" = README.md ] && continue
-  [[ $b =~ ^${own}-[0-9]{4}-.+\.md$ ]] || err "${f#"$root"/}: must be named ${own}-NNNN-<slug>.md (G-0001 R2)"
-done
+is_arch=0; [ "$root" = "$arch" ] && is_arch=1
+
+if [ $is_arch -eq 0 ]; then
+  for f in "$root"/docs/adr/*.md; do
+    err "${f#"$root"/}: code repos hold no ADRs; move it to the architecture repo (G-0005 R1)"
+  done
+else
+  for d in "$arch"/adr/*/; do
+    d=${d%/}; rel=${d#"$arch"/}
+    p=${prefix_of_dir[$rel]:-}
+    if [ -z "$p" ]; then err "$rel/: directory not registered in REGISTRY.md (G-0005 R2)"; continue; fi
+    for f in "$d"/*.md; do
+      b=$(basename "$f"); [ "$b" = README.md ] && continue
+      fr=${f#"$arch"/}
+      [[ $b =~ ^${p}-[0-9]{4}-.+\.md$ ]] || err "$fr: must be named ${p}-NNNN-<slug>.md (G-0005 R2)"
+      s=$(status_of "$f")
+      case $s in
+        proposed|accepted) ;;
+        rejected|withdrawn) grep -q '^## Outcome' "$f" || err "$fr: $s ADR needs an '## Outcome' section (G-0005 R6)" ;;
+        superseded) sb=$(sed -n 's/^- Superseded-by: *//p' "$f" | head -1)
+                    [[ $sb =~ ^[A-Z]-[0-9]{4}$ ]] || err "$fr: superseded ADR must name its successor in Superseded-by" ;;
+        *) err "$fr: invalid Status '$s'" ;;
+      esac
+    done
+  done
+fi
 
 if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
   files=$(git -C "$root" ls-files --cached --others --exclude-standard)
@@ -51,29 +85,40 @@ else
   files=$(cd "$root" && find . -type f -not -path './.git/*' | sed 's|^\./||')
 fi
 
-own_rel=${dir_of[$own]}
 while IFS= read -r file; do
   [ -f "$root/$file" ] || continue
-  in_adr=0; [[ $file == "$own_rel"/* ]] && in_adr=1
+  # The citing scope: an ADR directory in the architecture repo cites as its own
+  # prefix and may mention non-accepted ADRs (history); everything else is the repo.
+  scope=$own; in_adr=0
+  if [ $is_arch -eq 1 ] && [[ $file == adr/*/* ]]; then
+    d=${file#adr/}; d="adr/${d%%/*}"
+    scope=${prefix_of_dir[$d]:-$own}; in_adr=1
+  fi
   while IFS=: read -r line cite; do
     id=${cite%% *}; rule=""; [[ $cite == *" "* ]] && rule=${cite#* }
     p=${id:0:1}; where="$file:$line: $cite"
-    if [ -z "${repo_of[$p]:-}" ]; then err "$where: unknown prefix '$p' (not in REGISTRY.md)"; continue; fi
-    if [ "$p" != G ] && [ "$p" != "$own" ]; then
-      err "$where: cites another repo's local ADR; promote the rule to global (G-0001 R3)"; continue
+    if [ -z "${dir_of[$p]:-}" ]; then err "$where: unknown prefix '$p' (not in REGISTRY.md)"; continue; fi
+    if [ "$p" != G ] && [ "$p" != "$scope" ]; then
+      err "$where: relies on another repo's local ADR; promote the rule to global (G-0005 R3)"; continue
     fi
-    adr=( "$(adr_dir "$p")/$id"-*.md )
+    adr=( "$arch/${dir_of[$p]}/$id"-*.md )
     if [ ${#adr[@]} -eq 0 ]; then err "$where: no such ADR"; continue; fi
-    status=$(sed -n 's/^- Status: *//p' "${adr[0]}" | head -1)
-    if [ "$status" = superseded ] && [ $in_adr -eq 0 ]; then
-      sb=$(sed -n 's/^- Superseded-by: *//p' "${adr[0]}" | head -1)
-      err "$where: $id is superseded by $sb; cite that instead (G-0001 R4)"; continue
+    s=$(status_of "${adr[0]}")
+    if [ $in_adr -eq 0 ] && [ "$s" != accepted ]; then
+      case $s in
+        superseded) err "$where: $id is superseded by $(sed -n 's/^- Superseded-by: *//p' "${adr[0]}" | head -1); cite that instead (G-0005 R7)" ;;
+        proposed)   err "$where: $id is not decided yet; merge its ADR PR first (G-0005 R6)" ;;
+        *)          err "$where: $id was $s; it cannot be cited (G-0005 R7)" ;;
+      esac
+      continue
     fi
     if [ -n "$rule" ] && ! grep -q "^- \*\*$rule\*\*" "${adr[0]}"; then
       err "$where: $id has no rule $rule"
     fi
-  done < <(grep -InoE '\b[A-Z]-[0-9]{4}( R[0-9]+)?\b' "$root/$file" || true)
+  done < <(grep -In -v 'adr-check:ignore' "$root/$file" 2>/dev/null \
+             | grep -oE '^[0-9]+:|\b[A-Z]-[0-9]{4}( R[0-9]+)?\b' \
+             | awk '/^[0-9]+:$/ { n = $0; next } { print n $0 }' || true)
 done <<<"$files"
 
-if [ $errs -gt 0 ]; then echo "$errs ADR reference error(s)" >&2; exit 1; fi
-echo "ADR references OK ($name, prefix $own)"
+if [ $errs -gt 0 ]; then echo "$errs ADR error(s)" >&2; exit 1; fi
+echo "ADRs OK ($name, prefix $own)"

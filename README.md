@@ -1,75 +1,104 @@
 # adr-spec-architecture
 
 The **central architecture repo** for a set of projects that span multiple
-repositories. It holds everything that binds more than one repo, plus the process
-every repo follows. Each project repo holds only what binds itself.
+repositories. It holds **every ADR** for every repo, the cross-repo design and
+contracts, the process, and the tooling. Code repos hold their code and their
+**living specs**, and nothing else from this list.
 
-| Repo | Role in this example | ADR prefix |
-|------|----------------------|------------|
-| [adr-spec-architecture](https://github.com/dusto/adr-spec-architecture) | Global rules, cross-repo design & contracts, process, templates, checks | `G` |
-| [adr-spec-project1](https://github.com/dusto/adr-spec-project1) | *Orders service* — **provides** the Orders API | `A` |
-| [adr-spec-project2](https://github.com/dusto/adr-spec-project2) | *Storefront* — **consumes** the Orders API | `B` |
+| Repo | Role in this example | ADR prefix · directory |
+|------|----------------------|------------------------|
+| [adr-spec-architecture](https://github.com/dusto/adr-spec-architecture) | All ADRs, cross-repo design & contracts, process, templates, checks | `G` · `adr/global/` |
+| [adr-spec-project1](https://github.com/dusto/adr-spec-project1) | *Orders service*: **provides** the Orders API | `A` · `adr/project1/` |
+| [adr-spec-project2](https://github.com/dusto/adr-spec-project2) | *Storefront*: **consumes** the Orders API | `B` · `adr/project2/` |
 
-The authoritative prefix list is [`REGISTRY.md`](REGISTRY.md).
+The authoritative list is [`REGISTRY.md`](REGISTRY.md).
+
+## The split: decisions vs descriptions
+
+| Kind | Written | Lives | Why there |
+|------|---------|-------|-----------|
+| **Decisions** (ADRs) | **Before** the code, in their own PR | Here, `adr/<repo>/` | Survive whatever happens to the code; rejected ones are kept too |
+| **Cross-repo descriptions** (design, contracts) | Before the code that implements them | Here, `design/` | Several repos implement them |
+| **Repo descriptions** (living specs) | **In the same PR** as the code | Code repo, `openspec/specs/` | Must never disagree with the code |
+| **Work** | Any time | Jira | Ephemeral |
+
+This is G-0005, which superseded G-0001 (ADRs in each code repo). Both are kept, as <!-- adr-check:ignore -->
+an example of superseding.
 
 ## What goes where
 
 Answer top to bottom; the first "yes" decides.
 
-| # | Question | If yes → | Lives in |
-|---|----------|----------|----------|
-| 1 | Is it **work to be done**? | Jira Story / Sub-task | Jira (ephemeral) |
-| 2 | Does a change **contradict an accepted ADR rule**? | A new ADR that **supersedes** it, in the same PR | Same place as the ADR it supersedes |
-| 3 | Is it a **rule a future change could break without knowing**, and does it bind **more than one repo**? | Global ADR | `architecture/adr/G-NNNN-*.md` |
-| 4 | Same, but it binds **only one repo**? | Local ADR | `<repo>/docs/adr/<X>-NNNN-*.md` |
-| 5 | Does it describe **how repos talk to each other / the system as a whole, as it is now**? | Living design or contract | `architecture/design/` |
-| 6 | Does it describe **what one repo's capability does, as it is now**? | Living spec | `<repo>/openspec/specs/<capability>/spec.md` |
+| # | Question | If yes → |
+|---|----------|----------|
+| 1 | Is it **work to be done**? | Jira Story / Sub-task |
+| 2 | Does a change **contradict an accepted ADR rule**? | A new ADR that **supersedes** it, decided **before** the change |
+| 3 | Is it a **rule a future change could break without knowing**, binding **more than one repo**? | `adr/global/G-NNNN-*.md` |
+| 4 | Same, but binding **one repo**? | `adr/<repo>/<X>-NNNN-*.md` |
+| 5 | Does it describe **how repos talk / the whole system, now**? | `design/` (living, here) |
+| 6 | Does it describe **what one repo's capability does, now**? | `<repo>/openspec/specs/<capability>/spec.md` |
 
 ### The same topic, three layers
 
 | Kind | Example | Where |
 |------|---------|-------|
 | ADR rule (why, permanent) | "Clients never retry a non-idempotent call without an idempotency key." | `G-0002 R3` |
-| Spec / design (what & how, now) | "`POST /v1/orders` accepts `Idempotency-Key`; a replay within 24h returns the original response." | `design/contracts/orders-api.md` |
-| Ticket (work) | "Add idempotency-key support to order creation." | Jira |
+| Contract / spec (what & how, now) | "`POST /v2/orders` requires `Idempotency-Key`; a replay within 24h returns the original response." | `design/contracts/orders-api.md` |
+| Ticket (work) | "Add offline draft orders." | Jira |
 
-## Lifespans
+## ADR lifecycle
 
-| Artifact | Lifespan | Changes by |
-|----------|----------|------------|
-| ADR (global or local) | Permanent | **Never edited** once accepted (typos aside). Superseded by a new ADR. |
-| Living design / contract / spec | Permanent | Edited in place; Git history is the design history. |
-| OpenSpec change (`openspec/changes/<id>/`) | One PR cycle | Drafted, reviewed in the PR, then `openspec archive` merges its delta into the living spec. |
-| Jira Story / Sub-tasks | Until Done | Story **links** to the spec/design PR; sub-tasks are self-contained slices. |
-| Tests | Permanent | Enforce the spec. |
+```
+ open ADR PR ──▶ review ──▶ merge with a FINAL status (the PR always merges)
+  (proposed)                 ├─ accepted   → code may now cite it
+                             ├─ rejected   → kept, with ## Outcome (why, what instead)
+                             └─ withdrawn  → kept, with ## Outcome (feature dropped)
+ accepted ──(a later ADR replaces it)──▶ superseded
+```
+
+| Status | Citable outside `adr/`? | Example |
+|--------|-------------------------|---------|
+| `accepted` | yes | G-0005, B-0002 <!-- adr-check:ignore --> |
+| `rejected` | no | B-0003: server-side drafts, rejected in favour of B-0002 <!-- adr-check:ignore --> |
+| `withdrawn` | no | A-0003: archiving, dropped before a decision <!-- adr-check:ignore --> |
+| `superseded` | no; cite the successor | G-0001 → G-0005; G-0003 → G-0004 <!-- adr-check:ignore --> |
+| `proposed` | no; exists only in an open PR | — |
+
+Rules: [G-0005](adr/global/G-0005-all-adrs-live-centrally-decided-first.md).
 
 ## Citing ADRs
 
-- Cite as `<PREFIX>-<NNNN> R<n>`, e.g. `G-0002 R3` (global) or `<X>-0001 R1` (local, where `<X>` is the repo prefix).
-- A repo may cite **global** (`G`) ADRs and **its own** local ADRs only. Citing another
-  project's local ADR is an error: if a rule binds two repos, promote it to a global ADR.
-- A local ADR may narrow a global rule; it may never contradict one. Contradiction means
-  superseding the global ADR here first.
+- Cite as `<PREFIX>-<NNNN> R<n>`, e.g. `G-0002 R3` (global) or `<X>-0001 R1` (local).
+- A repo relies on global ADRs and its own only (G-0005 R3). If two repos depend on a
+  rule, promote it to `adr/global/`.
+
+## Versioning
+
+- **ADRs: read from `main`.** They are append-only (G-0005 R4), so the latest is
+  always safe to check against, and a supersession shows up immediately in every
+  repo's CI.
+- **Design and contracts: pinned.** Code repos pin a tag in `.architecture-version`
+  and implement the contract as of that tag. Bump the pin deliberately, in its own PR.
 
 ## Layout
 
 ```
-adr/            global ADRs + generated index (adr/README.md)
-design/         cross-repo living design and contracts
-agents/         shared-rules.md — the agent instructions, written once
-templates/      adr.md, spec.md, story.md, subtask.md, AGENTS.md
-scripts/        gen-adr-index.sh, check-adr-refs.sh (used by every repo's CI)
-REGISTRY.md     ADR prefix per repo
-PROCESS.md      the end-to-end flow
+adr/
+  README.md           directory overview
+  global/  G-…        + generated README.md index
+  project1/ A-…       + generated README.md index
+  project2/ B-…       + generated README.md index
+design/               cross-repo living design and contracts (pinned by tag)
+agents/               shared-rules.md: agent instructions, written once
+templates/            adr.md, spec.md, story.md, subtask.md, AGENTS.md
+scripts/              gen-adr-index.sh, check-adr-refs.sh (run by every repo's CI)
+REGISTRY.md           prefix ↔ directory ↔ repo
+PROCESS.md            the end-to-end flow
+.github/CODEOWNERS    each adr/<repo>/ approved by that repo's team
 ```
-
-## Versioning
-
-Project repos pin this repo by tag in a `.architecture-version` file. Their CI checks
-out that tag, so a later edit here never silently changes what an older PR was
-validated against. Bump the pin deliberately, in its own PR.
 
 ## Ownership
 
-This repo needs an owner (a person or a rotation) who merges global ADRs, cuts tags,
-and prunes stale design. Without one, this is the first thing to rot.
+Each `adr/<repo>/` is owned (CODEOWNERS) by its repo's team; `adr/global/` and
+`design/` by the architecture owners, who also cut tags and prune stale design.
+Without an owner, this repo is the first thing to rot.

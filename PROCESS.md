@@ -1,66 +1,77 @@
 # Process: from idea to merged change
 
 ```
- 1. Draft          2. Decide             3. Review & merge         4. Work
- ───────────      ─────────────         ──────────────────        ─────────────
- openspec/changes  new rule? → ADR       PR: change + ADR +        Jira Story links PR;
- <id>/ proposal,   (global or local)     spec delta reviewed       sub-tasks carry files,
- design, tasks,    in the SAME PR        together; on merge        contract, ADR rule IDs,
- spec deltas                             `openspec archive`        verify command
+ 1. Draft               2. Decide (ADR PR here)      3. Implement (code PR)       4. Work
+ ──────────────         ─────────────────────────    ─────────────────────────    ──────────
+ openspec/changes/<id>  only if a permanent rule:    code + spec delta in the     Jira Story links
+ in the code repo:      one ADR per PR, merged as    code repo, cites ACCEPTED    both PRs; sub-tasks
+ proposal, design,      accepted | rejected |        ADRs; `openspec archive`     are self-contained
+ tasks, spec deltas     withdrawn                    before merge                 slices
 ```
 
 ## 1. Draft (any model, ideally a frontier one)
 
-In the repo that owns the change, create `openspec/changes/<change-id>/`:
+In the code repo that owns the change, create `openspec/changes/<change-id>/`:
 
-- `proposal.md` — why, what, non-goals, impact. Cite ADRs by ID.
-- `design.md` — mechanism and trade-offs, including rejected alternatives.
-- `tasks.md` — ordered, independently verifiable slices.
-- `specs/<capability>/spec.md` — **delta** requirements (`ADDED` / `MODIFIED` / `REMOVED`)
+- `proposal.md`: why, what, non-goals, impact. Cite ADRs by ID.
+- `design.md`: mechanism and trade-offs, including rejected alternatives. Mark which
+  decisions are going to ADR PRs.
+- `tasks.md`: ordered, independently verifiable slices.
+- `specs/<capability>/spec.md`: **delta** requirements (`ADDED` / `MODIFIED` / `REMOVED`)
   as WHEN/THEN scenarios.
 
-Read before drafting: `architecture/adr/README.md`, this repo's `docs/adr/README.md`,
-and any `architecture/design/` contract the change touches.
+Read before drafting: `adr/global/README.md`, `adr/<repo>/README.md`, and any
+`design/` contract the change touches (at the pinned tag).
 
-**Cross-repo change?** If the change alters a contract in `architecture/design/`, the
-contract edit is a PR in the architecture repo. It merges first (and gets tagged); the
-project PRs bump `.architecture-version` and implement it.
-
-## 2. Promote durable rules to ADRs
+## 2. Decide: ADR PRs in this repo, before the code
 
 Ask of each decision in `design.md`: *would this still be true and enforced after the
 feature ships, and could a future PR break it without knowing?* Only those become ADRs.
+Expect most of `design.md` **not** to.
 
-- Binds more than one repo → global ADR here (`G-NNNN`).
-- Binds one repo → local ADR in that repo (`<X>-NNNN`).
-- Contradicts an accepted rule → new ADR with `Supersedes:`; mark the old one
-  `superseded by …` (the only edit an accepted ADR ever gets).
+For each one, open **one PR here** with one ADR (`templates/adr.md`):
 
-Expect most of `design.md` **not** to become ADR material. Mechanism stays in design.
+- Binds more than one repo → `adr/global/G-NNNN`. Binds one → `adr/<repo>/<X>-NNNN`.
+- Contradicts an accepted rule → `Supersedes:` it; mark the old one `superseded`.
+- Considered alternatives worth remembering can be their own ADRs, merged as
+  `rejected` (see B-0003). <!-- adr-check:ignore -->
+- **The PR always merges**, with its final status: `accepted`, `rejected`, or
+  `withdrawn`. Rejected and withdrawn ADRs get an `## Outcome`. This is what keeps
+  rejected decisions instead of losing them with a closed branch.
 
-## 3. Review & merge
+If the decision is rejected, revise the draft (step 1) before writing code.
 
-One PR contains the code, the OpenSpec change, and any new local ADR. Reviewers see the
-why (ADR), the what (spec delta), and the how (design) together. On merge (or in the
-final commit of the PR): `openspec archive <change-id>` folds the deltas into
-`openspec/specs/` and removes the change folder. Git keeps the history.
+**Cross-repo contract change?** Edit `design/contracts/` in this repo too (with or
+alongside a global ADR), merge, **tag**. Code PRs bump `.architecture-version`.
+
+## 3. Implement: code PR in the code repo
+
+One PR contains the code and the OpenSpec change. It may cite only **accepted** ADRs
+(G-0005 R7), so CI fails until the ADR PR has merged. Before merge,
+`openspec archive <change-id>` folds the deltas into `openspec/specs/` and removes the
+change folder. Git keeps the history.
+
+If the code PR is rejected, nothing is lost: the decision already lives here. If the
+decision itself turns out wrong, write a superseding ADR.
 
 ## 4. Work tracking (Jira)
 
-- **Story** = summary of proposal + a **link** to the PR / spec. Do not paste the spec
-  into Jira; it would immediately start drifting.
-- **Sub-task** per `tasks.md` slice, each self-contained so a person or a cheaper model
-  can pick it up cold (see `templates/subtask.md`):
-  target files · contract · ADR rule IDs **with the rule text pasted** · verify command ·
-  dependencies.
+- **Story** = summary of the proposal + **links** to the ADR PR(s), code PR, spec, and
+  contract tag. Do not paste docs into Jira; they would drift.
+- **Sub-task** per `tasks.md` slice, self-contained so a person or a cheaper model can
+  pick it up cold (`templates/subtask.md`): target files · contract · ADR rule IDs
+  **with rule text pasted** · verify command · dependencies.
 
-Pasting rule text into sub-tasks is deliberate: sub-tasks live for days, and a snapshot
-is what the implementer needs. The ADR remains the source of truth.
+Pasting rule text into sub-tasks is deliberate: sub-tasks live for days, and a
+snapshot is what the implementer needs. The ADR stays the source of truth.
 
 ## Enforcement
 
 | Check | Where |
 |-------|-------|
-| Every cited `X-NNNN Rn` exists, is accepted, and is citable from this repo | `scripts/check-adr-refs.sh` in CI |
-| ADR indexes match the ADR files | `scripts/gen-adr-index.sh --check` in CI |
-| Behavior changed → spec updated; contradiction → superseding ADR | PR template checklist + agent review |
+| ADR files: registered directory, prefix, valid status, `Outcome` on rejected/withdrawn | `check-adr-refs.sh` (this repo's CI) |
+| Code repos contain no ADRs | `check-adr-refs.sh` (code repo CI) |
+| Every cited `X-NNNN Rn` exists, is accepted, and is the repo's own or global | `check-adr-refs.sh` (every repo's CI, against `main`) |
+| ADR indexes match ADR files | `gen-adr-index.sh --check` (this repo's CI) |
+| Behavior changed → spec delta; decision → ADR PR first | PR templates + agent review |
+| Each `adr/<repo>/` approved by its team | CODEOWNERS |

@@ -12,6 +12,6 @@ jobs:
       - name: Lint scripts
         run: shellcheck scripts/*.sh
       - name: ADR index is up to date
-        run: scripts/gen-adr-index.sh adr --check
-      - name: ADR references are valid
+        run: for d in adr/*/; do scripts/gen-adr-index.sh "${d%/}" --check; done
+      - name: ADR files and references are valid
         run: scripts/check-adr-refs.sh .
