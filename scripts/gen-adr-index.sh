@@ -26,6 +26,7 @@ trap 'rm -f "$tmp"' EXIT
       function flush() {
         if (cur != "") { gsub(/\|/, "\\|", cur); rules = rules (rules == "" ? "" : "<br>") cur; cur = "" }
       }
+      /^<!-- adr-discussion:start -->/ { exit }
       /^# / && id == "" {
         line = substr($0, 3); id = line; sub(/:.*/, "", id)
         title = line; sub(/^[^:]*: */, "", title); next

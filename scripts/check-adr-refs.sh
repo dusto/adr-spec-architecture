@@ -17,6 +17,8 @@
 #   - Status is proposed|accepted|rejected|withdrawn|superseded
 #   - rejected/withdrawn have an "## Outcome" section                   (G-0005 R6)
 #   - superseded names its successor
+#   - any "## Discussion archive" is wrapped in <!-- adr-discussion:start --> .. <!-- adr-discussion:end -->
+#     (content inside that block is excluded from metadata/rule/citation checks)
 #
 # A line containing "adr-check:ignore" is skipped (for docs that name non-citable
 # ADRs as examples; use sparingly, reviewers should question each one).
@@ -50,7 +52,18 @@ fi
 
 errs=0
 err() { echo "error: $*" >&2; errs=$((errs + 1)); }
-status_of() { sed -n 's/^- Status: *//p' "$1" | head -1; }
+# Emit file contents with any <!-- adr-discussion:start -->..<!-- adr-discussion:end -->
+# block blanked out (preserving line numbers) so archived PR comments are not parsed as
+# ADR metadata, rules, or citations.
+strip_discussion() {
+  awk '
+    /^<!-- adr-discussion:start -->/ { in_disc = 1; print ""; next }
+    /^<!-- adr-discussion:end -->/   { in_disc = 0; print ""; next }
+    in_disc { print ""; next }
+    { print }
+  ' "$1"
+}
+status_of() { strip_discussion "$1" | sed -n 's/^- Status: *//p' | head -1; }
 
 is_arch=0; [ "$root" = "$arch" ] && is_arch=1
 
@@ -67,11 +80,16 @@ else
       b=$(basename "$f"); [ "$b" = README.md ] && continue
       fr=${f#"$arch"/}
       [[ $b =~ ^${p}-[0-9]{4}-.+\.md$ ]] || err "$fr: must be named ${p}-NNNN-<slug>.md (G-0005 R2)"
+      if grep -q '^<!-- adr-discussion:start -->' "$f"; then
+        grep -q '^<!-- adr-discussion:end -->' "$f" || err "$fr: unclosed <!-- adr-discussion:start --> block"
+      elif grep -q '^## Discussion archive' "$f"; then
+        err "$fr: '## Discussion archive' must be wrapped in <!-- adr-discussion:start --> .. <!-- adr-discussion:end -->"
+      fi
       s=$(status_of "$f")
       case $s in
         proposed|accepted) ;;
-        rejected|withdrawn) grep -q '^## Outcome' "$f" || err "$fr: $s ADR needs an '## Outcome' section (G-0005 R6)" ;;
-        superseded) sb=$(sed -n 's/^- Superseded-by: *//p' "$f" | head -1)
+        rejected|withdrawn) strip_discussion "$f" | grep -q '^## Outcome' || err "$fr: $s ADR needs an '## Outcome' section (G-0005 R6)" ;;
+        superseded) sb=$(strip_discussion "$f" | sed -n 's/^- Superseded-by: *//p' | head -1)
                     [[ $sb =~ ^[A-Z]-[0-9]{4}$ ]] || err "$fr: superseded ADR must name its successor in Superseded-by" ;;
         *) err "$fr: invalid Status '$s'" ;;
       esac
@@ -106,16 +124,16 @@ while IFS= read -r file; do
     s=$(status_of "${adr[0]}")
     if [ $in_adr -eq 0 ] && [ "$s" != accepted ]; then
       case $s in
-        superseded) err "$where: $id is superseded by $(sed -n 's/^- Superseded-by: *//p' "${adr[0]}" | head -1); cite that instead (G-0005 R7)" ;;
+        superseded) err "$where: $id is superseded by $(strip_discussion "${adr[0]}" | sed -n 's/^- Superseded-by: *//p' | head -1); cite that instead (G-0005 R7)" ;;
         proposed)   err "$where: $id is not decided yet; merge its ADR PR first (G-0005 R6)" ;;
         *)          err "$where: $id was $s; it cannot be cited (G-0005 R7)" ;;
       esac
       continue
     fi
-    if [ -n "$rule" ] && ! grep -q "^- \*\*$rule\*\*" "${adr[0]}"; then
+    if [ -n "$rule" ] && ! strip_discussion "${adr[0]}" | grep -q "^- \*\*$rule\*\*"; then
       err "$where: $id has no rule $rule"
     fi
-  done < <(grep -In -v 'adr-check:ignore' "$root/$file" 2>/dev/null \
+  done < <({ if [ $in_adr -eq 1 ]; then strip_discussion "$root/$file" | grep -In -v 'adr-check:ignore'; else grep -In -v 'adr-check:ignore' "$root/$file"; fi; } 2>/dev/null \
              | grep -oE '^[0-9]+:|\b[A-Z]-[0-9]{4}( R[0-9]+)?\b' \
              | awk '/^[0-9]+:$/ { n = $0; next } { print n $0 }' || true)
 done <<<"$files"

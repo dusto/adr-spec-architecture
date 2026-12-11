@@ -1,0 +1,75 @@
+name: archive-adr-discussion
+
+# Captures PR reviews, comments, labels, and reactions into the bottom of the
+# ADR markdown file (inside <!-- adr-discussion:start --> .. <!-- adr-discussion:end -->)
+# before merge. Triggers when a final decision label is applied, or manually via
+# workflow_dispatch.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to archive"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  archive:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(fromJSON('["adr:accepted","adr:rejected","adr:withdrawn","adr:archive-discussion"]'), github.event.label.name)
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve PR metadata
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          INPUT_PR: ${{ inputs.pr_number }}
+        run: |
+          pr_number="${EVENT_PR:-$INPUT_PR}"
+          branch=$(gh pr view "$pr_number" --repo "${{ github.repository }}" --json headRefName -q .headRefName)
+          echo "number=$pr_number" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.branch }}
+
+      - name: Archive PR discussion into ADR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          # Prefer the newly added ADR file (handles superseding PRs that also edit the old ADR).
+          adr_file=$(gh api --paginate --slurp "repos/${{ github.repository }}/pulls/$PR_NUMBER/files?per_page=100" \
+            | jq -r 'add | map(select(.status == "added" and (.filename | test("^adr/[^/]+/[A-Z]-[0-9]{4}-.+\\.md$")))) | .[0].filename // empty')
+          if [ -z "$adr_file" ]; then
+            adr_file=$(gh api --paginate --slurp "repos/${{ github.repository }}/pulls/$PR_NUMBER/files?per_page=100" \
+              | jq -r 'add | map(select(.filename | test("^adr/[^/]+/[A-Z]-[0-9]{4}-.+\\.md$"))) | .[0].filename // empty')
+          fi
+          if [ -z "$adr_file" ]; then
+            echo "No ADR file found in PR #$PR_NUMBER; skipping."
+            exit 0
+          fi
+
+          scripts/archive-pr-comments.sh "$PR_NUMBER" "$adr_file" --repo "${{ github.repository }}"
+
+          if git diff --quiet -- "$adr_file"; then
+            echo "Discussion archive already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$adr_file"
+          git commit -m "Archive PR #$PR_NUMBER discussion into $adr_file"
+          git push

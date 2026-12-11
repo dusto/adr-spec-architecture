@@ -49,10 +49,10 @@ Answer top to bottom; the first "yes" decides.
 ## ADR lifecycle
 
 ```
- open ADR PR ──▶ review ──▶ merge with a FINAL status (the PR always merges)
-  (proposed)                 ├─ accepted   → code may now cite it
-                             ├─ rejected   → kept, with ## Outcome (why, what instead)
-                             └─ withdrawn  → kept, with ## Outcome (feature dropped)
+ open ADR PR ──▶ review & sign-off ──▶ archive PR comments ──▶ merge with FINAL status
+  (proposed)      (CODEOWNERS +          (below sentinel,        ├─ accepted   → code may cite it
+                   labels / votes)        in <details>)          ├─ rejected   → kept + ## Outcome
+                                                                 └─ withdrawn  → kept + ## Outcome
  accepted ──(a later ADR replaces it)──▶ superseded
 ```
 
@@ -63,6 +63,16 @@ Answer top to bottom; the first "yes" decides.
 | `withdrawn` | no | A-0003: archiving, dropped before a decision <!-- adr-check:ignore --> |
 | `superseded` | no; cite the successor | G-0001 → G-0005; G-0003 → G-0004 <!-- adr-check:ignore --> |
 | `proposed` | no; exists only in an open PR | — |
+
+- **Review & sign-off**: ADRs and cross-repo `design/` PRs are reviewed as PRs with
+  CODEOWNERS sign-off. Teams can track outcomes and consensus on GitHub with `adr:*`
+  labels, PR approvals, reactions, or structured vote comments (see [`PROCESS.md`](PROCESS.md)).
+- **Discussion archives without token bloat**: before an ADR PR merges, its reviews
+  and comments are archived at the bottom of the ADR inside
+  `<!-- adr-discussion:start -->` .. `<!-- adr-discussion:end -->` via
+  `scripts/archive-pr-comments.sh` (or `.github/workflows/archive-adr-discussion.yml`).
+  Agents read the generated `adr/<dir>/README.md` index first, or `scripts/read-adr.sh`
+  for the decision body only, so long comment chains do not waste context tokens.
 
 Rules: [G-0005](adr/global/G-0005-all-adrs-live-centrally-decided-first.md).
 
@@ -84,21 +94,23 @@ Rules: [G-0005](adr/global/G-0005-all-adrs-live-centrally-decided-first.md).
 
 ```
 adr/
-  README.md           directory overview
+  README.md           directory overview & review/archive conventions
   global/  G-…        + generated README.md index
   project1/ A-…       + generated README.md index
   project2/ B-…       + generated README.md index
 design/               cross-repo living design and contracts (pinned by tag)
 agents/               shared-rules.md: agent instructions, written once
 templates/            adr.md, spec.md, story.md, subtask.md, AGENTS.md
-scripts/              gen-adr-index.sh, check-adr-refs.sh (run by every repo's CI)
+scripts/              gen-adr-index.sh, check-adr-refs.sh, read-adr.sh, archive-pr-comments.sh
 REGISTRY.md           prefix ↔ directory ↔ repo
 PROCESS.md            the end-to-end flow
-.github/CODEOWNERS    each adr/<repo>/ approved by that repo's team
+.github/CODEOWNERS    each adr/<repo>/ and design/ approved by its owners
+.github/workflows/    check.yml, archive-adr-discussion.yml
 ```
 
 ## Ownership
 
 Each `adr/<repo>/` is owned (CODEOWNERS) by its repo's team; `adr/global/` and
-`design/` by the architecture owners, who also cut tags and prune stale design.
+`design/` by the architecture owners (and affected provider/consumer teams for
+contracts), who also sign off on cross-repo PRs, cut tags, and prune stale design.
 Without an owner, this repo is the first thing to rot.

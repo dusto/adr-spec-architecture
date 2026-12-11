@@ -11,9 +11,16 @@ them into code repos. Paths assume this repo is checked out as
    are in is listed in its `AGENTS.md`). Every **accepted** rule is a hard constraint.
    Rejected and withdrawn ADRs explain what was already considered; read them before
    proposing something similar.
-2. If the change touches a cross-repo API, read its contract **at the pinned tag**:
+2. **Do not burn tokens on ADR discussion archives.** The generated `README.md` index
+   already lists every accepted rule inline. When you need an ADR's Context,
+   Consequences, or Outcome, read **only the decision body above
+   `<!-- adr-discussion:start -->`** (use `../adr-spec-architecture/scripts/read-adr.sh
+   <path>` or stop at the marker). Only read `## Discussion archive`
+   (`read-adr.sh <path> --with-discussion`) when explicitly researching past debate,
+   reopening a rejected/withdrawn ADR, or writing a superseding ADR.
+3. If the change touches a cross-repo API, read its contract **at the pinned tag**:
    `git -C ../adr-spec-architecture show $(cat .architecture-version):design/contracts/<file>`.
-3. Read the living spec for the capability: `openspec/specs/<capability>/spec.md`.
+4. Read the living spec for the capability: `openspec/specs/<capability>/spec.md`.
 
 ## Where things go
 
@@ -33,8 +40,8 @@ ships and a future change could break it without knowing.
 
 1. Draft the OpenSpec change in the code repo.
 2. For each decision that needs an ADR, open a **separate PR in the architecture
-   repo** using `templates/adr.md`, status `proposed`. Tell the human it needs a
-   decision. Do not write code that depends on it until it merges as `accepted`.
+   repo** using `templates/adr.md`, status `proposed`. Tell the human it needs review
+   and sign-off. Do not write code that depends on it until it merges as `accepted`.
 3. Implement in the code repo, citing only accepted ADRs (G-0005 R7).
 
 ## Hard rules
@@ -48,8 +55,11 @@ ships and a future change could break it without knowing.
 - **Behavior change ⇒ spec change in the same PR.**
 - **Cross-repo contract change ⇒ architecture PR + tag first** (G-0002 R4). Implement
   only contract versions present at the pinned tag.
-- When an ADR PR is decided, set its final status before merge. For `rejected` or
-  `withdrawn`, write the `## Outcome`. Run `scripts/gen-adr-index.sh adr/<dir>`.
+- When an ADR PR is decided, set its final status, `PR:`, and `Sign-off:` before
+  merge. For `rejected` or `withdrawn`, write the `## Outcome`. Archive the PR's
+  reviews and comments below `<!-- adr-discussion:start -->` with
+  `scripts/archive-pr-comments.sh` (or via the `archive-adr-discussion` workflow),
+  then run `scripts/gen-adr-index.sh adr/<dir>`.
 
 ## Before you finish
 
@@ -64,3 +74,4 @@ Flag, as review comments:
 - Behavior changed without a spec delta.
 - A citation of anything but an accepted ADR.
 - An ADR file in a code repo.
+- An ADR PR being merged without sign-off, final status, or its PR discussion archived.
