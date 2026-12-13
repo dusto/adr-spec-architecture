@@ -1,9 +1,9 @@
 # G-0005: All ADRs live in the architecture repo and are decided before code
 
-- Status: accepted
+- Status: superseded
 - Date: 2026-12-11
 - Supersedes: G-0001
-- Superseded-by: —
+- Superseded-by: G-0006
 
 ## Context
 

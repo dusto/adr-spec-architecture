@@ -1,0 +1,3 @@
+version: 1
+id: adr-spec-architecture
+remote: https://github.com/dusto/adr-spec-architecture.git

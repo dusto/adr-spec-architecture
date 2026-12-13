@@ -1,33 +1,35 @@
-# Process: from idea to merged change
+# Process: from initiative to archived change
 
 ```
- 1. Draft               2. Decide (ADR/Design PR)    3. Implement (code PR)       4. Work
- ──────────────         ─────────────────────────    ─────────────────────────    ──────────
- openspec/changes/<id>  reviewed & signed off here:  code + spec delta in the     Jira Story links
- in the code repo:      one ADR per PR, merged as    code repo, cites ACCEPTED    both PRs; sub-tasks
- proposal, design,      accepted | rejected |        ADRs; `openspec archive`     are self-contained
- tasks, spec deltas     withdrawn (+ PR comments)    before merge                 slices
+ 0. Initiative (RFC)      1. Decide (ADR PRs)      2. Draft (Store PR)       3. Implement (Code PRs)    4. Archive & Roll up
+ ─────────────────────    ─────────────────────    ─────────────────────     ───────────────────────    ─────────────────────
+ For multi-repo /         One ADR per PR here,     1 work item <-> 1         Multiple commits / PRs     Once all code merges:
+ topology / contract      merged BEFORE code:      openspec/changes/<id>/    across 1+ code repos,      `openspec archive` +
+ work: rfcs/RFC-NNNN      accepted | rejected |    in this store: proposal,  linking the store PR and   roll up `architecture/`
+ slices into work items   withdrawn (+ comments)   design, tasks, deltas     citing ACCEPTED ADRs       diagrams in one PR
 ```
 
-## 1. Draft (any model, ideally a frontier one)
+## 0. Initiative / system-level design (RFC — when needed)
 
-In the code repo that owns the change, create `openspec/changes/<change-id>/`:
+For work that spans multiple repositories, changes a cross-repo contract, or alters
+system topology/datastores, start with an **initiative design PR** in
+`rfcs/RFC-NNNN-<slug>.md` (`templates/rfc.md`):
 
-- `proposal.md`: why, what, non-goals, impact. Cite ADRs by ID.
-- `design.md`: mechanism and trade-offs, including rejected alternatives. Mark which
-  decisions are going to ADR PRs.
-- `tasks.md`: ordered, independently verifiable slices.
-- `specs/<capability>/spec.md`: **delta** requirements (`ADDED` / `MODIFIED` / `REMOVED`)
-  as WHEN/THEN scenarios.
+- Captures the problem, **target C4 L1–L2 system/flow diagram**, affected repos,
+  contract impact, permanent rules needing ADRs, and the **proposed work-item breakdown**.
+- Reviewed and signed off by architecture owners and affected repo teams (CODEOWNERS),
+  then merged as `approved` before individual work items start.
+- Once all child work items have shipped and `architecture/` diagrams have rolled up,
+  mark the RFC `implemented` and **freeze it** (living truth lives in `architecture/`,
+  `adr/`, and `openspec/specs/`).
+- **Skip this step** for straightforward single-repo work with no topology or contract
+  impact—go directly to work item + Step 2.
 
-Read before drafting: `adr/global/README.md`, `adr/<repo>/README.md`, and any
-`design/` contract the change touches (at the pinned tag).
+## 1. Decide: ADR PRs in this repo, before code
 
-## 2. Decide: ADR & design PRs in this repo, before the code
-
-Ask of each decision in `design.md`: *would this still be true and enforced after the
-feature ships, and could a future PR break it without knowing?* Only those become ADRs.
-Expect most of `design.md` **not** to.
+Ask of each decision in an RFC or change `design.md`: *would this still be true and
+enforced after the feature ships, and could a future PR break it without knowing?* Only
+those become ADRs. Expect most implementation choices in `design.md` **not** to.
 
 For each one, open **one PR here** with one ADR (`templates/adr.md`):
 
@@ -36,110 +38,142 @@ For each one, open **one PR here** with one ADR (`templates/adr.md`):
 - Considered alternatives worth remembering can be their own ADRs, merged as
   `rejected` (see B-0003). <!-- adr-check:ignore -->
 - **The PR always merges**, with its final status: `accepted`, `rejected`, or
-  `withdrawn`. Rejected and withdrawn ADRs get an `## Outcome`. This is what keeps
-  rejected decisions instead of losing them with a closed branch.
+  `withdrawn`. Rejected and withdrawn ADRs get an `## Outcome`. This keeps rejected
+  decisions searchable instead of losing them with a closed branch.
 
-If the decision is rejected, revise the draft (step 1) before writing code.
+If the decision is rejected, revise the RFC or draft before writing code.
 
-### Review, sign-off, and signaling outcomes on GitHub
+### Review, sign-off, and signaling outcomes
 
-Both **ADR PRs** and **cross-repo `design/` PRs** require review and formal sign-off
-before merge:
+ADRs, RFCs, `architecture/` diagram updates, and contract changes require PR review and
+CODEOWNERS sign-off before merge:
 
-- **Sign-off (CODEOWNERS + branch protection)**: each `adr/<repo>/` is approved by
-  that repo's owners; `adr/global/` and `design/` are approved by architecture owners
-  and the affected provider/consumer owners. Record the PR number and approvers in
+- **Sign-off (CODEOWNERS + branch protection)**: each `adr/<repo>/` and
+  `openspec/specs/<repo>/` is approved by that repo's owners; `adr/global/`,
+  `architecture/`, `rfcs/`, and `openspec/specs/contracts/` are approved by architecture
+  owners and affected provider/consumer owners. Record the PR number and approvers in
   the ADR header (`PR:` and `Sign-off:`).
-- **PR labels for lifecycle state**: use GitHub labels to make decision status visible
-  and filterable in PR queues — e.g. `adr:proposed` while open, then `adr:accepted`,
-  `adr:rejected`, `adr:withdrawn`, and `adr:supersedes` when replacing an earlier ADR.
-  Applying a final decision label can also trigger automation (see
-  `.github/workflows/archive-adr-discussion.yml`).
-- **Voting / consensus options**: depending on team size and formality, teams can pair
-  CODEOWNERS sign-off with:
-  - *Native PR reviews* (default): `Approve` / `Request changes` with a minimum
-    approval count.
-  - *Reactions*: lightweight straw poll or quorum on the PR description or a pinned
-    "Vote" comment (e.g. `👍` accept, `👎` reject, `👀` abstain).
-  - *Structured vote comments / slash commands*: explicit comments such as `/accept`,
-    `/reject <reason>`, `/withdraw <reason>`, or `+1` / `-1` with rationale when an
-    explicit per-person audit trail or bot automation is wanted.
+- **PR labels for lifecycle state**: e.g. `adr:proposed` while open, then
+  `adr:accepted`, `adr:rejected`, `adr:withdrawn`, and `adr:supersedes`. Applying a
+  final decision label can trigger `.github/workflows/archive-adr-discussion.yml`.
+- **Voting / consensus options**: pair CODEOWNERS sign-off with native PR approvals,
+  reactions (`👍`/`👎`/`👀`), or structured vote comments (`/accept`, `/reject`,
+  `/withdraw`) according to team formality.
 
 ### Capturing PR comments in the ADR
 
-Because GitHub PR threads are easy to lose track of (and hard to search alongside the
-codebase), capture the full PR conversation into the ADR markdown before merge —
-reviews/sign-offs, conversation comments, inline review threads, labels, and reaction
-tallies:
+Before an ADR PR merges, capture its reviews, conversation comments, inline review
+threads, labels, and reaction tallies at the bottom of the ADR inside
+`<!-- adr-discussion:start -->` .. `<!-- adr-discussion:end -->`:
 
 - Run `scripts/archive-pr-comments.sh <pr-number> <adr-file>` (or let
-  `.github/workflows/archive-adr-discussion.yml` run when a final `adr:*` label is
-  applied).
-- The script writes a collapsed `<details>` block at the **bottom** of the ADR wrapped
-  in `<!-- adr-discussion:start -->` .. `<!-- adr-discussion:end -->`. Re-running is
-  idempotent and never alters the ADR body above the marker.
-- Keep `## Context` and `## Outcome` concise with the final rationale; the archive
-  block preserves the full verbatim conversation.
+  `.github/workflows/archive-adr-discussion.yml` run on a final `adr:*` label).
+- Keep `## Context` and `## Outcome` concise; the archive preserves verbatim history.
 
 ### Avoiding agent token waste on long discussions
 
-PR discussions can grow long, so agents must not ingest them by default. The repo uses
-three progressive-disclosure layers:
+Three progressive-disclosure layers keep context lean:
 
-1. **Generated index (`adr/<dir>/README.md`)** — contains every accepted rule inline.
-   Agents read this first and spend **zero** tokens on discussion archives.
-2. **Decision body (above `<!-- adr-discussion:start -->`)** — short Context,
-   Decision rules, Consequences, and Outcome. When an agent needs more than the index,
-   it reads only above the marker via `scripts/read-adr.sh <adr-file>` (which omits
-   the archive and prints a one-line size summary).
-3. **Discussion archive (below `<!-- adr-discussion:start -->`)** — full PR comment
-   history. Agents pass `--with-discussion` (or read past the marker) **only** when
-   explicitly researching past debate, reopening a rejected/withdrawn ADR, or writing
-   a superseding ADR.
+1. **Generated index (`adr/<dir>/README.md`)** — every accepted rule inline; zero
+   discussion tokens.
+2. **Decision body (above `<!-- adr-discussion:start -->`)** — read via
+   `scripts/read-adr.sh <adr-file>`.
+3. **Discussion archive (below `<!-- adr-discussion:start -->`)** — read with
+   `--with-discussion` **only** when researching past debate, reopening a
+   rejected/withdrawn ADR, or writing a superseding ADR.
 
-Both `scripts/gen-adr-index.sh` and `scripts/check-adr-refs.sh` ignore everything
-inside `<!-- adr-discussion:start -->` .. `<!-- adr-discussion:end -->`, so verbatim
-comments cannot break rule parsing or citation checks.
+Both `scripts/gen-adr-index.sh` and `scripts/check-adr-refs.sh` ignore everything inside
+the discussion archive markers.
 
-### Cross-repo design & contract PRs
+## 2. Draft: OpenSpec change in this store
 
-**Cross-repo design or contract change?** Edit `design/` (e.g. `design/contracts/` or
-`design/system-overview.md`) in a PR here, reviewed and signed off by architecture
-owners plus affected provider/consumer teams (see `design/README.md`). If the change
-introduces or alters a permanent cross-repo rule, merge the global ADR PR first (or
-alongside it). After merge, **tag** this repo so code PRs can bump
-`.architecture-version`.
+For each deliverable work item, create **one** `openspec/changes/<change-id>/` folder in
+this central store (either from this repo directly or from a configured code repo via
+OpenSpec Store):
 
-## 3. Implement: code PR in the code repo
+- `proposal.md`: `- Scope: <global | repo1[, repo2]>` (G-0006 R8), why, what, non-goals,
+  impact, parent RFC link (if any), and cited accepted ADR IDs.
+- `design.md` *(optional for trivial changes)*: implementation mechanisms and trade-offs
+  for this work item (C4 L3–L4). Must declare
+  `Architecture diagram impact: none | updates architecture/<file>` at the top, and flag
+  any permanent rules going to ADR PRs.
+- `tasks.md`: ordered, independently verifiable execution checklist (annotated with
+  target repo when a change spans multiple repos).
+- `specs/contracts/<contract>/spec.md` and/or `specs/<repo>/<capability>/spec.md`:
+  **delta** requirements (`ADDED` / `MODIFIED` / `REMOVED`) as `SHALL`/`MUST` and
+  `WHEN`/`THEN` scenarios.
 
-One PR contains the code and the OpenSpec change. It may cite only **accepted** ADRs
-(G-0005 R7), so CI fails until the ADR PR has merged. Before merge,
-`openspec archive <change-id>` folds the deltas into `openspec/specs/` and removes the
-change folder. Git keeps the history.
+Read before drafting: `adr/global/README.md`, relevant `adr/<repo>/README.md`,
+`architecture/system-overview.md`, and relevant living specs in `openspec/specs/`.
 
-If the code PR is rejected, nothing is lost: the decision already lives here. If the
-decision itself turns out wrong, write a superseding ADR.
+### Cross-repo contract changes
 
-## 4. Work tracking (Jira)
+When a change adds or alters a shared contract (`openspec/specs/contracts/`), agree and
+merge the contract change first—either as its own prerequisite work item/change or
+approved via an RFC—before provider and consumer code implement it (G-0007 R4). If code
+repos pin `.architecture-version`, cut a release tag after merge so code repos can bump
+their pin deliberately.
 
-- **Story** = summary of the proposal + **links** to the ADR PR(s), code PR, spec, and
-  contract tag. Do not paste docs into Jira; they would drift.
-- **Sub-task** per `tasks.md` slice, self-contained so a person or a cheaper model can
-  pick it up cold (`templates/subtask.md`): target files · contract · ADR rule IDs
-  **with rule text pasted** · verify command · dependencies.
+## 3. Implement: code PR(s) in the code repo(s)
 
-Pasting rule text into sub-tasks is deliberate: sub-tasks live for days, and a
-snapshot is what the implementer needs. The ADR stays the source of truth.
+Code repositories hold only code and a config-only `openspec/config.yaml` pointing to
+this store (G-0006 R1).
+
+- Open a multi-repo workspace (`openspec workset open <name>`) so your editor and AI
+  agents see both this store and the target code repo(s).
+- Code PRs may merge incrementally across one or more commits and one or more code repos
+  while the change's store PR stays open.
+- Every code PR links its tracking work item and the open store change PR
+  (`openspec/changes/<change-id>/`), and may cite only **accepted** ADRs (G-0006 R7).
+- If a code PR is abandoned, nothing architectural is lost: ADRs and RFCs already live
+  here.
+
+## 4. Archive & diagram roll-up (merge once in the store)
+
+Once **all** code PRs for the work item have merged:
+
+1. Run `openspec archive <change-id>` in this store to fold delta specs into
+   `openspec/specs/` and remove the change folder.
+2. If `design.md` declared an `Architecture diagram impact`, roll up the topology or
+   cross-repo flow changes into `architecture/` **in the same store archive PR**.
+3. Merge the store PR once. Close the work item in your issue tracker only after this
+   archive PR merges.
+4. When the final work item of a parent RFC closes, mark the RFC `implemented`.
+
+## Work tracking (issue tracker — tool-agnostic)
+
+Do not mirror the repository tree into your issue tracker. The issue tracker owns
+**planning, ownership, priority, and status**; this store owns the **normative spec and
+execution checklist**.
+
+| Issue tracker (coordination) | Architecture store (spec & execution) |
+|---|---|
+| **Initiative / Epic** — business outcome or program slice | Links to `rfcs/RFC-NNNN-<slug>.md` (when multi-repo / architectural); groups child work items |
+| **Work item (Story / Task)** — one deliverable, one owner, one card | Maps **1:1** to one `openspec/changes/<name>/` folder linked in the description (`templates/work-item.md`) |
+| **Acceptance criteria** — short, user-visible bullets for stakeholders | Detailed `SHALL`/`MUST` and `WHEN`/`THEN` scenarios in delta `spec.md` (if they disagree, trust the spec) |
+| **Status, priority, sprint, assignee** | Ordered implementation checklist in `tasks.md` (**do not mirror into sub-tasks**) |
+
+Copying `tasks.md` into sub-tasks creates board noise, weakens the checklist inside the
+agent's context, and forces maintaining two copies of the same steps.
+
+## Publishing to a docs portal / wiki (optional)
+
+Because ADRs, living diagrams (`architecture/`), RFCs (`rfcs/`), and specs are all plain
+Markdown with text-based diagrams, any Markdown-to-wiki exporter or static docs site can
+publish straight from this single repository without maintaining duplicate wiki pages by
+hand. Keep Git as the sole source of truth.
 
 ## Enforcement
 
 | Check | Where |
 |-------|-------|
-| ADR files: registered directory, prefix, valid status, `Outcome` on rejected/withdrawn, well-formed discussion archive markers | `check-adr-refs.sh` (this repo's CI) |
-| Code repos contain no ADRs | `check-adr-refs.sh` (code repo CI) |
-| Every cited `X-NNNN Rn` exists, is accepted, and is the repo's own or global | `check-adr-refs.sh` (every repo's CI, against `main`) |
-| ADR indexes match ADR files (ignoring discussion archives) | `gen-adr-index.sh --check` (this repo's CI) |
-| PR comments, reviews, labels, and reactions archived before merge | `archive-pr-comments.sh` / `archive-adr-discussion.yml` + PR checklist |
-| Agents skip discussion archives by default | `agents/shared-rules.md` + `scripts/read-adr.sh` |
-| Behavior changed → spec delta; decision → ADR PR first | PR templates + agent review |
-| Each `adr/<repo>/` and `design/` approved by its owners | CODEOWNERS + branch protection |
+| ADR files: registered directory, prefix, valid status, `Outcome` on rejected/withdrawn, well-formed discussion archive markers | `check-adr-refs.sh` (store CI) |
+| Store metadata (`.openspec-store/store.yaml`) present | `check-adr-refs.sh` (store CI) |
+| Every active repo in `REGISTRY.md` and every contract in `openspec/specs/contracts/` appears in `architecture/system-overview.md` | `check-adr-refs.sh` (store CI) |
+| Code repos contain no ADRs and no local `openspec/specs/` or `openspec/changes/`; `openspec/config.yaml` points to this store | `check-adr-refs.sh` (code repo CI) |
+| Every cited `X-NNNN Rn` exists, is accepted, and matches the file's repo/change scope | `check-adr-refs.sh` (every repo's CI, against `main`) |
+| ADR indexes match ADR files (ignoring discussion archives) | `gen-adr-index.sh --check` (store CI) |
+| PR comments, reviews, labels, and reactions archived before ADR merge | `archive-pr-comments.sh` / `archive-adr-discussion.yml` + PR checklist |
+| Agents skip discussion archives by default | `agents/shared-rules.md` + `scripts/read-adr.sh` + `openspec/config.yaml` |
+| Topology/contract changes rolled up into `architecture/` on archive | `openspec/config.yaml` rules + PR template + review |
+| Per-repo and cross-repo ownership approved by owners | CODEOWNERS + branch protection |

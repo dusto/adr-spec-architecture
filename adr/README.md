@@ -1,6 +1,6 @@
 # ADRs
 
-All ADRs for every repo in the set live here (G-0005 R1). Each directory has its own
+All ADRs for every repo in the set live here (G-0006 R1). Each directory has its own
 generated index.
 
 | Directory | Prefix | Scope | Index |
@@ -11,14 +11,14 @@ generated index.
 
 Statuses: `proposed` (exists only in an open PR) · `accepted` · `rejected` ·
 `withdrawn` · `superseded`. Only `accepted` may be cited outside this directory
-(G-0005 R7). Rejected and withdrawn ADRs are kept on purpose: they record what was
+(G-0006 R7). Rejected and withdrawn ADRs are kept on purpose: they record what was
 considered and why it was not adopted.
 
 ## Review, sign-off, and discussion archives
 
 - **PR-first review**: every ADR is decided in its own PR and signed off via
-  CODEOWNERS before merge (G-0005 R6). Teams can signal decision state and consensus
-  with GitHub labels (`adr:proposed`, `adr:accepted`, `adr:rejected`, `adr:withdrawn`,
+  CODEOWNERS before merge (G-0006 R6). Teams can signal decision state and consensus
+  with PR labels (`adr:proposed`, `adr:accepted`, `adr:rejected`, `adr:withdrawn`,
   `adr:supersedes`), PR approvals, reactions (`👍`/`👎`/`👀`), or structured vote
   comments (`/accept`, `/reject`, `/withdraw`, `+1`/`-1`). Record `PR:` and
   `Sign-off:` in the ADR header.

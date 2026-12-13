@@ -1,9 +1,9 @@
 # G-0002: Cross-repo calls use versioned, centrally documented HTTP contracts
 
-- Status: accepted
+- Status: superseded
 - Date: 2026-12-11
 - Supersedes: —
-- Superseded-by: —
+- Superseded-by: G-0007
 
 ## Context
 

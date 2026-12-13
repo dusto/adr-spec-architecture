@@ -13,5 +13,5 @@ jobs:
         run: shellcheck scripts/*.sh
       - name: ADR index is up to date
         run: for d in adr/*/; do scripts/gen-adr-index.sh "${d%/}" --check; done
-      - name: ADR files and references are valid
+      - name: Store metadata, diagrams, ADR files, and citations are valid
         run: scripts/check-adr-refs.sh .

@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  This repository is the central OpenSpec Store and architecture repository (G-0006 R1).
+  It holds all ADRs (adr/), living system-level diagrams (architecture/), initiative RFCs (rfcs/),
+  cross-repo contracts (openspec/specs/contracts/), per-repo living specs (openspec/specs/<repo>/),
+  and in-flight changes (openspec/changes/<id>/).
+
+  Code repositories (adr-spec-project1, adr-spec-project2) hold code and a config-only
+  openspec/config.yaml pointing to this store.
+
+  Before drafting or changing anything:
+  - Read adr/global/README.md and the relevant adr/<repo>/README.md index first.
+  - Stop at `<!-- adr-discussion:start -->` when opening ADR files unless researching debate.
+  - Only cite accepted ADRs (G-0006 R7), and only global or the scoped repo's own (G-0006 R3).
+  - Run scripts/check-adr-refs.sh before finishing.
+
+rules:
+  proposal:
+    - Include a `- Scope: <global | repo1[, repo2]>` header matching REGISTRY.md directories (G-0006 R8).
+    - Link the tracking work item (1:1 per change) and parent RFC if part of a multi-repo initiative.
+    - Cite all respected accepted ADR rules by ID (`G-NNNN Rn`, `<X>-NNNN Rn`).
+  design:
+    - Include an `Architecture diagram impact: none | updates architecture/<file>` line at the top.
+    - Keep change design focused on implementation mechanisms and trade-offs for this change; roll up topology, datastore, or cross-repo contract/flow changes into `architecture/`.
+    - Flag any permanent rule that must be decided as a separate ADR PR in `adr/` before implementation.
+  specs:
+    - Namespace delta specs under `specs/contracts/<name>/spec.md` (cross-repo) or `specs/<repo>/<capability>/spec.md` (repo-local) per G-0006 R8 and G-0007 R1.
+    - Describe observable behavior only (SHALL/MUST + WHEN/THEN scenarios).
+  tasks:
+    - Keep execution steps here as the authoritative checklist for implementers and agents; do not mirror tasks into issue-tracker sub-tasks.
+    - Include a final task to run `openspec archive <change-id>` (and roll up any `architecture/` diagram updates) once all code PRs have merged.

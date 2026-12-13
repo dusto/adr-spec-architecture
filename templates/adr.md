@@ -1,7 +1,7 @@
 # <PREFIX>-NNNN: <Decision as a statement, e.g. "Clients never retry without an idempotency key">
 
 <!--
-LOCATION: the architecture repo only (G-0005 R1): adr/global/ if it binds more than one
+LOCATION: the architecture repo only (G-0006 R1): adr/global/ if it binds more than one
 repo, else adr/<repo>/. One decision per PR, opened BEFORE the code that depends on it.
 SCOPE: only rules that outlive the feature and that a future change could break
 without knowing. Mechanism, trade-offs, and "how" belong in the change's design.md.

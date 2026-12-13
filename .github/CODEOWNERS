@@ -1,7 +1,12 @@
-# Each ADR directory is approved by the team that owns that repo (G-0005).
+# Each repo's ADR and spec directories are owned by that repo's team (G-0006).
 # Replace the handles with real teams, e.g. @org/orders-team.
-*                 @dusto
-/adr/global/      @dusto
-/adr/project1/    @dusto
-/adr/project2/    @dusto
-/design/          @dusto
+*                             @dusto
+/adr/global/                  @dusto
+/adr/project1/                @dusto
+/adr/project2/                @dusto
+/architecture/                @dusto
+/rfcs/                        @dusto
+/openspec/specs/contracts/    @dusto
+/openspec/specs/project1/     @dusto
+/openspec/specs/project2/     @dusto
+/openspec/changes/            @dusto

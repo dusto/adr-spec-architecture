@@ -1,7 +1,10 @@
 <!--
-OpenSpec delta: openspec/changes/<change-id>/specs/<capability>/spec.md
-Describes OBSERVABLE BEHAVIOR only (no mechanism). On merge, `openspec archive`
-folds it into openspec/specs/<capability>/spec.md.
+OpenSpec delta in the central store:
+  openspec/changes/<change-id>/specs/contracts/<contract>/spec.md   (cross-repo contract)
+  openspec/changes/<change-id>/specs/<repo>/<capability>/spec.md    (repo capability)
+
+Describes OBSERVABLE BEHAVIOR only (no implementation mechanism). Once all code PRs
+have merged, `openspec archive <change-id>` folds it into openspec/specs/.
 -->
 
 ## ADDED Requirements

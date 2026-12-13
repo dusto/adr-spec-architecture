@@ -1,9 +1,11 @@
-# ADR prefix registry
+# Repository & ADR prefix registry
 
-Every repo in the set gets **one uppercase letter** and a directory under `adr/` in
-this repo, where all its ADRs live (G-0005 R1–R2). Add a row here, a directory, and a
-CODEOWNERS entry in one PR, before the repo's first ADR. Letters and numbers are never
-reused, even after a repo is archived or an ADR is rejected.
+Every repo in the set gets **one uppercase letter**, an ADR directory under `adr/`, and
+a living-spec namespace under `openspec/specs/` in this central store (G-0006 R1–R2,
+G-0006 R8). Add a row here, the directories, a CODEOWNERS entry, and a node in
+`architecture/system-overview.md` in one PR before the repo's first ADR or spec.
+Letters and numbers are never reused, even after a repo is archived or an ADR is
+rejected.
 
 | Prefix | ADR directory | Repo | Status |
 |--------|---------------|------|--------|
