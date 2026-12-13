@@ -21,7 +21,7 @@ The authoritative list is [`REGISTRY.md`](REGISTRY.md).
 | **Decisions (ADRs)** | **Before** code, in their own PR | Here, `adr/<repo>/` | Append-only | Survive whatever happens to code; rejected ones are kept too |
 | **System architecture & diagrams** | Rolled up on topology/contract changes | Here, `architecture/` | Living (C4 L1–L2) | High-level topology & cross-repo flows stay readable without implementation noise |
 | **Initiative designs (RFCs)** | Before slicing multi-repo work items | Here, `rfcs/` | Point-in-time (`draft` → `approved` → `implemented`) | Bridges business initiatives to ADRs, contract updates, diagram updates, and work items |
-| **Living specs & contracts** | Folded via `openspec archive` | Here, `openspec/specs/` | Living | One OpenSpec Store holds contracts (`contracts/`) and repo capabilities (`<repo>/`) |
+| **Living specs & contracts** | Folded via `openspec archive` | Here, `openspec/specs/` | Living | One OpenSpec Store holds repo capabilities (`<repo>/<capability>/spec.md`) and optional shared behavioral contracts (`contracts/<name>/spec.md`); machine-readable wire schemas (`.proto`, OpenAPI, etc.) stay in code repos |
 | **In-flight changes** | Drafted per work item; archived once all code merges | Here, `openspec/changes/<id>/` | Ephemeral | Code repos merge incrementally while one change PR tracks the full spec & checklist |
 | **Work tracking** | Any time | Issue tracker (any tool) | Ephemeral | Planning, ownership, and status; links 1:1 to `openspec/changes/<id>/` |
 
@@ -39,7 +39,7 @@ Answer top to bottom; the first "yes" decides.
 | 4 | Is it a **permanent rule a future change could break without knowing**, binding **more than one repo**? | `adr/global/G-NNNN-*.md` |
 | 5 | Same, but binding **one repo**? | `adr/<repo>/<X>-NNNN-*.md` |
 | 6 | Does it show **system-level topology, boundaries, or cross-repo flows (C4 L1–L2)**? | `architecture/` (living text-based diagrams) |
-| 7 | Does it describe **what a cross-repo contract or a repo's capability does, now**? | `openspec/specs/contracts/` or `openspec/specs/<repo>/` (via an OpenSpec change) |
+| 7 | Does it describe **what a repo's capability or a shared cross-repo behavioral contract does, now**? | `openspec/specs/<repo>/<capability>/spec.md` or (optional, for shared/multi-owner behavioral contracts) `openspec/specs/contracts/<name>/spec.md` — link to `.proto`/OpenAPI in code repos rather than duplicating wire schemas |
 | 8 | Is it **implementation design or an execution checklist for one work item**? | `openspec/changes/<id>/` (`proposal.md`, `design.md`, `tasks.md`, delta `specs/`) |
 
 ### The same topic across layers
@@ -141,12 +141,20 @@ rfcs/
   README.md             initiative-level design lifecycle
   RFC-NNNN-*.md         high-level designs that slice into work items
 openspec/
-  config.yaml           OpenSpec Store schema, shared context & artifact rules
+  config.yaml                       OpenSpec Store schema, shared context & artifact rules
   specs/
-    contracts/          cross-repo living contract specs (G-0007 R1)
-    project1/           adr-spec-project1 living specs (G-0006 R8)
-    project2/           adr-spec-project2 living specs (G-0006 R8)
-  changes/              in-flight OpenSpec changes (1 folder per work item)
+    contracts/                      optional: shared/multi-owner behavioral contracts (G-0007 R1)
+      orders-api/spec.md            (wire schemas like .proto / OpenAPI stay in code repos)
+    project1/                       adr-spec-project1 living specs (G-0006 R8)
+      order-creation/spec.md
+    project2/                       adr-spec-project2 living specs (G-0006 R8)
+      checkout/spec.md
+  changes/                          in-flight OpenSpec changes (1 folder per work item)
+    <change-id>/
+      proposal.md                   scope, context, ADR citations
+      design.md                     optional implementation design + diagram impact
+      tasks.md                      authoritative execution checklist
+      specs/<repo>/<capability>/spec.md
 agents/                 shared-rules.md: agent instructions, written once
 templates/              adr.md, rfc.md, spec.md, work-item.md, AGENTS.md
 scripts/                gen-adr-index.sh, check-adr-refs.sh, read-adr.sh, archive-pr-comments.sh

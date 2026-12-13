@@ -25,8 +25,8 @@ rules:
     - Keep change design focused on implementation mechanisms and trade-offs for this change; roll up topology, datastore, or cross-repo contract/flow changes into `architecture/`.
     - Flag any permanent rule that must be decided as a separate ADR PR in `adr/` before implementation.
   specs:
-    - Namespace delta specs under `specs/contracts/<name>/spec.md` (cross-repo) or `specs/<repo>/<capability>/spec.md` (repo-local) per G-0006 R8 and G-0007 R1.
-    - Describe observable behavior only (SHALL/MUST + WHEN/THEN scenarios).
+    - Namespace delta specs under `specs/<repo>/<capability>/spec.md` (repo capabilities) or, optionally for shared/multi-owner behavioral contracts, `specs/contracts/<name>/spec.md` per G-0006 R8 and G-0007 R1.
+    - Describe observable behavior only (SHALL/MUST + WHEN/THEN scenarios); link to machine-readable wire schemas (`.proto`, OpenAPI, etc.) in code repos instead of duplicating them in Markdown.
   tasks:
     - Keep execution steps here as the authoritative checklist for implementers and agents; do not mirror tasks into issue-tracker sub-tasks.
     - Include a final task to run `openspec archive <change-id>` (and roll up any `architecture/` diagram updates) once all code PRs have merged.

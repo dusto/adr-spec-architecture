@@ -4,9 +4,11 @@
 - Governing rules: G-0007 R1–R4, G-0004 R1–R2
 - Version: `v2` (v1 retired when IDs moved to UUIDv7, see G-0004)
 
-> Living cross-repo contract spec. Additive edits only within `v2` (G-0007 R2).
-> Merge into this store (and tag if repos pin `.architecture-version`) before either
-> side implements a change (G-0007 R4).
+> Living cross-repo behavioral contract spec. Additive edits only within `v2`
+> (G-0007 R2). Merge into this store (and tag if repos pin `.architecture-version`)
+> before either side implements a change (G-0007 R4). In a real codebase, machine-readable
+> wire schemas (`.proto`, OpenAPI, JSON Schema) live in the provider repo or a dedicated
+> schema repo and are linked here rather than duplicated.
 
 ## Purpose
 

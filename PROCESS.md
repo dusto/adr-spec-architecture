@@ -108,6 +108,18 @@ Read before drafting: `adr/global/README.md`, relevant `adr/<repo>/README.md`,
 
 ### Cross-repo contract changes
 
+Machine-readable wire schemas (`.proto`, OpenAPI, Avro, GraphQL, JSON Schema) stay in
+code—either in the provider repo or a dedicated schema/IDL repo—where compilers and
+linters check breaking changes mechanically. Do **not** duplicate full schema definitions
+in Markdown.
+
+Use `openspec/specs/contracts/<name>/spec.md` for the **shared behavioral contract**
+(idempotency windows, retry/error semantics, ordering guarantees, compatibility rules)
+that schemas alone do not express, linking to the wire schema in code. This namespace is
+most valuable for multi-owner contracts (such as shared event buses) or neutral
+cross-team review boundaries; teams with simple single-provider APIs may alternatively
+keep those behavioral specs under `openspec/specs/<provider>/<capability>/spec.md`.
+
 When a change adds or alters a shared contract (`openspec/specs/contracts/`), agree and
 merge the contract change first—either as its own prerequisite work item/change or
 approved via an RFC—before provider and consumer code implement it (G-0007 R4). If code
